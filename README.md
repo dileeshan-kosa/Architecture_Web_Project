@@ -1,6 +1,8 @@
 # KREO Atelier - Architectural Studio Catalog
 
-An elite, full-stack architectural portfolio and client administration system designed for **KREO Atelier**. This system features a light-mode gallery theme with sophisticated **Slate Steel Blue** design elements, a persistent left-sidebar navigation layout, and dynamic React-based forms backed by a high-performance database.
+An elite, full-stack architectural portfolio and client administration system designed for **KREO Atelier**. This system features a sophisticated **Slate Steel Blue** theme, a persistent left-sidebar navigation layout, and dynamic React-based forms backed by an automated, self-generating PostgreSQL database.
+
+The project is structured as a modern **pnpm Workspace** (monorepo), allowing you to manage both the Frontend and Backend from a single root command center with maximum speed and shared cache efficiency.
 
 ---
 
@@ -8,7 +10,7 @@ An elite, full-stack architectural portfolio and client administration system de
 
 ### Frontend
 * **Core Framework**: React 19 (TypeScript)
-* **Build System & Compiler**: Vite + Tailwind CSS v4 (@tailwindcss/vite compiler)
+* **Build System & Compiler**: Vite + Tailwind CSS v4 (`@tailwindcss/vite` compiler)
 * **Routing System**: TanStack React Router (Fully typed, code-based routing)
 * **Visuals & Icons**: Lucide React Icons
 
@@ -17,122 +19,97 @@ An elite, full-stack architectural portfolio and client administration system de
 * **Database Driver**: `pg` (PostgreSQL Client Connection Pooling)
 * **Hot-Reload Loader**: `tsx` (TypeScript Execute watching client)
 
-### Database
-* **Engine**: PostgreSQL local server (Supports automated UUID auto-generation)
+### Database & Migrations
+* **Engine**: PostgreSQL local server (Auto-generated UUIDs natively)
+* **Migration System**: Self-checking Startup Initializer (Automatic DB and table creation on boot)
 
 ---
 
 ## ⚙️ Prerequisites
 
-Before launching the project, ensure you have the following installed on your machine:
-* **Node.js** (v18.0.0 or higher recommended)
-* **npm** (v9.0.0 or higher)
+Ensure you have the following installed on your machine:
+* **Node.js** (v18.0.0 or higher)
+* **pnpm** (v10.0.0 / v11.0.0 or higher)
 * **PostgreSQL Engine** (v14 or higher)
-
----
-
-## 📋 Database Initialization
-
-1. Connect to your local PostgreSQL server instance (e.g., using pgAdmin or the `psql` command line tool).
-2. Create a database named `kreo_studio`:
-   ```sql
-   CREATE DATABASE kreo_studio;
-   ```
-3. Run the following SQL query schema script to initialize the target tables. Both tables natively support UUIDv4 generation (`gen_random_uuid()`):
-
-   ```sql
-   -- Enable pgcrypto extension for gen_random_uuid() compatibility
-   CREATE EXTENSION IF NOT EXISTS "pgcrypto";
-
-   -- Drop existing tables to ensure a clean slate if needed
-   DROP TABLE IF EXISTS projects;
-   DROP TABLE IF EXISTS clients;
-
-   -- 1. Create Clients Table
-   CREATE TABLE clients (
-       id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-       name VARCHAR(255) NOT NULL,
-       email VARCHAR(255) NOT NULL UNIQUE,
-       phone VARCHAR(50),
-       notes TEXT,
-       created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
-   );
-
-   -- 2. Create Projects Table
-   CREATE TABLE projects (
-       id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-       name VARCHAR(255) NOT NULL,
-       title VARCHAR(255) NOT NULL,
-       status VARCHAR(50) NOT NULL,
-       budget VARCHAR(100) NOT NULL,
-       start_date DATE NOT NULL,
-       end_date DATE NOT NULL,
-       created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
-   );
-   ```
 
 ---
 
 ## 🚀 Getting Started
 
-### 1. Backend API Configuration & Execution
+### 1. Unified Workspace Installation
+You do **not** need to navigate into sub-directories to install dependencies. Run a single command in the root folder:
+```bash
+pnpm install
+```
+pnpm will automatically resolve, download, and symlink all dependencies for both the `Frontend` and `Backend` workspaces.
 
-1. Navigate to the backend directory:
+### 2. Environment Variables Configuration
+We split environment variables into secure ignored files and open templates:
+
+1. Locate the [Backend](file:///e:/SLTC/intership%202/Architecture/Backend) folder.
+2. You will find a template file named [.env.example](file:///e:/SLTC/intership%202/Architecture/Backend/.env.example).
+3. **Duplicate** this file and rename it to **`.env.development`** (this file is securely ignored in Git):
    ```bash
-   cd Backend
+   cp .env.example .env.development
    ```
-2. Create or configure your `.env` environment variables file inside the `Backend` directory:
+4. Open `.env.development` and enter your local PostgreSQL server password:
    ```env
    PORT=3000
    DB_USER=postgres
-   DB_PASSWORD=YOUR_POSTGRES_PASSWORD
+   DB_PASSWORD=your_local_postgres_password
    DB_HOST=localhost
    DB_PORT=5432
-   DB_NAME=kreo_studio
+   DB_NAME=kreo_studio_2
    ```
-3. Install the dependencies:
-   ```bash
-   npm install
-   ```
-4. Start the backend developer API server with watch mode:
-   ```bash
-   npm run dev
-   ```
-   *The Fastify API server will be active at:* `http://localhost:3000`
 
----
+### 3. Automated Database Bootstrapping
+There is **no need to manually create any database or run SQL queries** to setup tables. 
+When you start the backend server, the startup initializer will:
+1. Temporarily connect to `postgres` to verify if the database **`kreo_studio_2`** exists.
+2. If it is missing (e.g., when someone else runs the project anew), it **natively creates `kreo_studio_2`**.
+3. It switches the active connection pool, reads the schema file, and safely generates the `clients` and `projects` tables.
 
-### 2. Frontend Layout Configuration & Execution
+To run the servers:
 
-1. Navigate to the frontend directory:
-   ```bash
-   cd ../Frontend
-   ```
-2. Install the frontend dependencies:
-   ```bash
-   npm install
-   ```
-3. Start the Vite React development server:
-   ```bash
-   npm run dev
-   ```
-   *The architectural catalog frontend will be live at:* `http://localhost:5173`
+* **Start the Backend:**
+  ```bash
+  pnpm --filter backend dev
+  ```
+  *The Fastify API server will be active at:* `http://localhost:3000`
+
+* **Start the Frontend:**
+  ```bash
+  pnpm --filter frontend dev
+  ```
+  *The architectural catalog frontend will be live at:* `http://localhost:5173`
 
 ---
 
 ## 📡 REST API Specifications
 
-The Fastify server exposes the following database action endpoints:
+The Fastify server exposes the following relational CRUD endpoints:
 
+### Clients API
 | Method | Endpoint | Description | Payload Schema |
 |---|---|---|---|
 | `GET` | `/api/clients` | Retrieves the list of all clients, sorted by creation date. | None |
-| `POST` | `/api/clients` | Creates a new client profile in the directory. | `{ name, email, phone?, notes? }` |
-| `GET` | `/api/projects` | Retrieves the registered studio architecture specs list. | None |
-| `POST` | `/api/projects` | Registers and catalogs a new project commission. | `{ name, title, status, budget, startDate, endDate }` |
+| `POST` | `/api/clients` | Creates a new client profile. | `{ name, email, primaryPhone?, secondaryPhone?, addressLine1?, addressLine2?, province?, district?, remarks? }` |
+| `PUT` | `/api/clients/:id` | Updates an existing client specsheet by UUID. | `{ name, email, primaryPhone?, secondaryPhone?, addressLine1?, addressLine2?, province?, district?, remarks? }` |
+| `DELETE` | `/api/clients/:id` | Deletes a client profile by UUID. | None |
+
+### Projects API
+| Method | Endpoint | Description | Payload Schema |
+|---|---|---|---|
+| `GET` | `/api/projects` | Retrieves all registered project blueprints. | None |
+| `POST` | `/api/projects` | Registers a new project commission. | `{ name, title, status, budget, startDate, endDate, primaryPhone?, secondaryPhone?, addressLine1?, addressLine2?, province?, district?, remarks? }` |
+| `PUT` | `/api/projects/:id` | Updates project parameters by UUID. | `{ name, title, status, budget, startDate, endDate, primaryPhone?, secondaryPhone?, addressLine1?, addressLine2?, province?, district?, remarks? }` |
+| `DELETE` | `/api/projects/:id` | Deletes a project spec page by UUID. | None |
 
 ---
 
-## 🛡️ Premium UI/UX & Fallback Guardrails
-* **High Contrast Bolding**: Interactive input labels, text controls, metrics rows, button commands, and card headers use strict `font-bold` attributes for ultimate light-mode readability.
-* **Offline Simulation Mode**: If the PostgreSQL instance or Fastify API server is temporarily unreachable, both frontend forms automatically activate safe offline fallbacks using mock data repositories and temporary uuid mappings, keeping the interface fully operable.
+## 🎨 Immersive UI/UX Features
+
+* **Client-bound Project Codes**: To ensure absolute database integrity, the **Project Code / Name** input in Project Studio is a dynamic select dropdown populated directly from the active Client Directory. Manual typing is disabled.
+* **Sri Lankan Province & District Cascading Selectors**: Form location fields are pre-populated with Sri Lanka's 9 Provinces. Selecting a province dynamically updates the cascading district selector with only the valid associated districts.
+* **Premium Expandable Inline Editing**: Clicking **Edit** expands the row directly inside the table into a gorgeous, full-featured edit panel containing all 9 inputs and cascading selectors, keeping the list layout pristine.
+* **Popup Specsheet Modals**: Clicking anywhere on a table row (excluding action buttons) triggers an elegant overlay modal displaying complete spec details.
